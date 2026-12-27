@@ -588,10 +588,11 @@ class PostsMixin:
         extra = json.loads(d["extra"] or "{}")
         tpl = extra.get("template") or cfg["template"]
         title = extra.get("title", cfg.get("title") or "")
+        scale = extra.get("text_scale", k.text_scale)
         await ctx.bot.send_chat_action(chat_id, ChatAction.UPLOAD_PHOTO)
         try:
             t, res, photo, _ = await self.render(uid, d["text"], title, template_id=tpl,
-                                                 s={**self.st(uid), "send_as": "photo"})
+                                                 s={**self.st(uid), "send_as": "photo"}, scale=scale)
         except (R.RenderError, KeyError) as e:
             return await ctx.bot.send_message(
                 chat_id, f"⚠️ {esc(e)}\n\nТекст можна скоротити кнопкою «Інший варіант» або надіслати свій.",
@@ -599,7 +600,7 @@ class PostsMixin:
         caption = note or (("⚠️ " + "; ".join(res.warnings)) if res.warnings else None)
         m = await ctx.bot.send_photo(chat_id, InputFile(io.BytesIO(photo), filename=f"card-{d['kind']}.jpg"),
                                      caption=caption, reply_markup=self.draft_kb(d))
-        self.db.add_render(chat_id, m.message_id, uid, d["text"], title)
+        self.db.add_render(chat_id, m.message_id, uid, d["text"], title, scale)
 
     async def make_draft(self, ctx, chat_id: int, uid: int, kind_id: str, source: str, *, compose: bool = False,
                          marks: bool = False):
@@ -785,11 +786,13 @@ class PostsMixin:
             except (KeyError, PermissionError):
                 pass
 
-    async def regenerate_card_background(self, ctx, chat_id: int, uid: int, text: str, title):
+    async def regenerate_card_background(self, ctx, chat_id: int, uid: int, text: str, title,
+                                         scale: float = 1.0):
         """Кнопка «🎨 Новий фон» під звичайною листівкою (поза рубриками)."""
-        did = self.db.add_draft(uid, "morning", text, text, None, {"title": title if title is not None else None})
+        did = self.db.add_draft(uid, "morning", text, text, None, {"title": title if title is not None else None,
+                                                                 "text_scale": scale})
         if title is not None:
-            self.db.update_draft(did, extra={"title": title})
+            self.db.update_draft(did, extra={"title": title, "text_scale": scale})
         await self.do_generate(ctx, chat_id, uid, did)
 
     # ------------------------------------------------------------ стани введення тексту
@@ -1182,7 +1185,8 @@ class PostsMixin:
                 short = d["text"]
                 if R.count_words(short) > 40:
                     short = " ".join(short.split()[:40])
-                await self.send_card(ctx, chat_id, uid, short, self.post_cfg(d["kind"]).get("title") or None)
+                await self.send_card(ctx, chat_id, uid, short, self.post_cfg(d["kind"]).get("title") or None,
+                                     scale=C.KINDS[d["kind"]].text_scale)
                 return True
             if act == "photo":
                 self.db.set_state(uid, "dayphoto", {"draft": did})

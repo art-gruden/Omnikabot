@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS renders (
     text       TEXT    NOT NULL,
     title      TEXT,             -- NULL: з налаштувань; '' — без заголовка; інакше разовий заголовок
     created    REAL    NOT NULL,
+    scale      REAL    NOT NULL DEFAULT 1,   -- масштаб основного тексту
     PRIMARY KEY (chat_id, message_id)
 );
 CREATE INDEX IF NOT EXISTS renders_user ON renders(user_id, created);
@@ -103,6 +104,9 @@ class DB:
             self.conn.execute("PRAGMA journal_mode=WAL")
             self.conn.execute("PRAGMA busy_timeout=5000")
             self.conn.executescript(SCHEMA)
+            # база, створена до появи масштабу тексту
+            if "scale" not in {r["name"] for r in self.conn.execute("PRAGMA table_info(renders)")}:
+                self.conn.execute("ALTER TABLE renders ADD COLUMN scale REAL NOT NULL DEFAULT 1")
 
     def _x(self, sql: str, args=()) -> sqlite3.Cursor:
         with self.lock:
@@ -161,10 +165,12 @@ class DB:
         return row["state"], json.loads(row["state_data"] or "{}")
 
     # ---------- renders
-    def add_render(self, chat_id: int, message_id: int, user_id: int, text: str, title: str | None) -> None:
+    def add_render(self, chat_id: int, message_id: int, user_id: int, text: str, title: str | None,
+                   scale: float = 1.0) -> None:
         with self.lock:
-            self._x("INSERT OR REPLACE INTO renders VALUES(?, ?, ?, ?, ?, ?)",
-                    (chat_id, message_id, user_id, text, title, time.time()))
+            self._x("INSERT OR REPLACE INTO renders(chat_id, message_id, user_id, text, title, created, scale) "
+                    "VALUES(?, ?, ?, ?, ?, ?, ?)",
+                    (chat_id, message_id, user_id, text, title, time.time(), scale))
             self._x("DELETE FROM renders WHERE user_id=? AND rowid NOT IN "
                     "(SELECT rowid FROM renders WHERE user_id=? ORDER BY created DESC LIMIT ?)",
                     (user_id, user_id, RENDERS_PER_USER))

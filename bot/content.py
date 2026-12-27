@@ -58,6 +58,7 @@ class Kind:
     image_style_en: str = ""         # те саме англійською — для запасного промту без GPT
     template: str = "pink_glow"      # типовий шаблон листівки
     title: str | None = None         # типовий заголовок листівки
+    text_scale: float = 1.0          # масштаб основного тексту листівки (1.25 = на 25 % більший)
     emojis: tuple[str, ...] = ("✨",)  # для локального форматування
     hashtags: str = ""
     use_day_photo: bool = False
@@ -94,7 +95,7 @@ KINDS: dict[str, Kind] = {
                "Одне ключове слово можеш виділити зірочками з обох боків, напр. *світло*."),
         image_style="Світанок, м'яке ранкове світло, енергія, духовний спокій, абстрактне сяйво або природа.",
         image_style_en="Sunrise light, soft morning glow, calm spiritual energy, airy gradients of rose, amber and gold.",
-        template="pink_glow", title="ЕНЕРГОЗАВАНТАЖЕННЯ", emojis=("✨",),
+        template="pink_glow", title="ЕНЕРГОЗАВАНТАЖЕННЯ", text_scale=1.25, emojis=("✨",),
     ),
     "omnika": Kind(
         id="omnika", name="Ранкове привітання «Омніка»", emoji="☀️", output="post",
@@ -106,7 +107,7 @@ KINDS: dict[str, Kind] = {
         local_first=True, date_in_image=True,
         image_style="Ранкове сонце, світло крізь листя або хмари, тепла золотава гама, умиротворення.",
         image_style_en="Morning sun, light through leaves or clouds, warm golden palette, peaceful quiet landscape.",
-        template="sunset", emojis=("☀️", "🌿", "💛", "🙏", "✨"),
+        template="sunset", text_scale=1.25, emojis=("☀️", "🌿", "💛", "🙏", "✨"),
     ),
     "unity": Kind(
         id="unity", name="Єдність сердець — налаштування на день", emoji="💗", output="post",

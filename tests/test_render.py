@@ -100,6 +100,13 @@ class Rendering(unittest.TestCase):
         with self.assertRaises(R.RenderError):
             R.encode(res.image, "gif")
 
+    def test_text_scale(self):
+        for t in TemplateStore(Path(TMP)).all():
+            a = R.render_card(t.config, t.background, TEXT, "ЕНЕРГОЗАВАНТАЖЕННЯ", size="1280x782")
+            b = R.render_card(t.config, t.background, TEXT, "ЕНЕРГОЗАВАНТАЖЕННЯ", size="1280x782", text_scale=1.25)
+            self.assertGreater(b.body_size, a.body_size, t.id)
+            self.assertLessEqual(b.body_size, round(a.body_size * 1.25), t.id)
+
     def test_errors(self):
         t = TemplateStore(Path(TMP)).get("paper")
         with self.assertRaises(R.RenderError):

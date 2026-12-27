@@ -228,7 +228,7 @@ class CardBot(PostsMixin):
         return {"body": body, "title": title, "footer": footer}
 
     async def render(self, uid: int, text: str, title_override: str | None, *, template_id: str | None = None,
-                     size: str | None = None, s: dict | None = None):
+                     size: str | None = None, s: dict | None = None, scale: float = 1.0):
         s = s or self.st(uid)
         if R.count_words(text) > MAX_WORDS:
             raise R.RenderError(f"Забагато слів: {R.count_words(text)}, максимум {MAX_WORDS} (найкраще 10–20).")
@@ -241,7 +241,7 @@ class CardBot(PostsMixin):
             title = title_override or None
         async with self.sem:
             res = await asyncio.to_thread(R.render_card, t.config, t.background, text, title,
-                                          s["footer"] or None, size or s["size"], self.overrides(s))
+                                          s["footer"] or None, size or s["size"], self.overrides(s), scale)
             photo, _ = await asyncio.to_thread(R.encode, res.image, "jpg")
             file = None
             if s["send_as"] != "photo":
@@ -256,13 +256,15 @@ class CardBot(PostsMixin):
         return kb(rows)
 
     async def send_card(self, ctx, chat_id: int, uid: int, text: str, title_override: str | None,
-                        template_id: str | None = None, size: str | None = None, force_file: bool = False):
+                        template_id: str | None = None, size: str | None = None, force_file: bool = False,
+                        scale: float = 1.0):
         s = self.st(uid)
         if force_file:
             s = {**s, "send_as": "file"}
         await ctx.bot.send_chat_action(chat_id, ChatAction.UPLOAD_PHOTO)
         try:
-            t, res, photo, file = await self.render(uid, text, title_override, template_id=template_id, size=size, s=s)
+            t, res, photo, file = await self.render(uid, text, title_override, template_id=template_id, size=size, s=s,
+                                                    scale=scale)
         except R.RenderError as e:
             await ctx.bot.send_message(chat_id, f"⚠️ {esc(e)}", parse_mode=ParseMode.HTML)
             return
@@ -271,13 +273,13 @@ class CardBot(PostsMixin):
         if s["send_as"] in ("photo", "both"):
             m = await ctx.bot.send_photo(chat_id, InputFile(io.BytesIO(photo), filename=f"card-{stamp}.jpg"),
                                          caption=caption, reply_markup=self.card_kb())
-            self.db.add_render(chat_id, m.message_id, uid, text, title_override)
+            self.db.add_render(chat_id, m.message_id, uid, text, title_override, scale)
         if s["send_as"] in ("file", "both"):
             ext = "jpg" if s["format"] == "jpg" else "png"
             m = await ctx.bot.send_document(chat_id, InputFile(io.BytesIO(file), filename=f"card-{t.id}-{stamp}.{ext}"),
                                             caption=caption if s["send_as"] == "file" else None,
                                             reply_markup=self.card_kb() if s["send_as"] == "file" else None)
-            self.db.add_render(chat_id, m.message_id, uid, text, title_override)
+            self.db.add_render(chat_id, m.message_id, uid, text, title_override, scale)
         log.info("user %s: картка %s %s", uid, t.id, size or s["size"])
 
     # ------------------------------------------------------------ екрани меню
@@ -680,7 +682,8 @@ class CardBot(PostsMixin):
         await q.edit_message_text(f"✅ Шаблон «{t.config['name']}» додано і вибрано.")
         last = self.db.last_render(uid)
         text = last["text"] if last else SAMPLE_TEXT
-        await self.send_card(ctx, q.message.chat_id, uid, text, last["title"] if last else None)
+        await self.send_card(ctx, q.message.chat_id, uid, text, last["title"] if last else None,
+                             scale=last["scale"] if last else 1.0)
         log.info("user %s додав шаблон %s", uid, t.id)
 
     # ------------------------------------------------------------ кнопки
@@ -881,7 +884,7 @@ class CardBot(PostsMixin):
         rec = self.db.get_render(chat_id, mid)
         if not rec:
             return await q.answer("Текст цієї листівки вже не збережено — надішліть його ще раз.", show_alert=True)
-        text, title = rec["text"], rec["title"]
+        text, title, scale = rec["text"], rec["title"], rec["scale"]
         if kind == "r":
             act = parts[1]
             if act == "next":
@@ -891,7 +894,7 @@ class CardBot(PostsMixin):
                 nxt = ids[(ids.index(cur) + 1) % len(ids)] if cur in ids else ids[0]
                 self.set_st(uid, template=nxt)
                 await q.answer(self.t_name(nxt))
-                return await self.send_card(ctx, chat_id, uid, text, title)
+                return await self.send_card(ctx, chat_id, uid, text, title, scale=scale)
             if act == "pick":
                 await q.answer()
                 t, m = self.screen(uid, "pick", f"0:{mid}")
@@ -903,12 +906,12 @@ class CardBot(PostsMixin):
                 return await ctx.bot.send_message(chat_id, "📐 У якому розмірі перемалювати?", reply_markup=kb(rows))
             if act == "file":
                 await q.answer("Надсилаю файлом…")
-                return await self.send_card(ctx, chat_id, uid, text, title, force_file=True)
+                return await self.send_card(ctx, chat_id, uid, text, title, force_file=True, scale=scale)
             if act == "bg":
                 if not self.image_ready():
                     return await q.answer(self.images.provider.not_ready_hint(), show_alert=True)
                 await q.answer("Малюю фон…")
-                return await self.regenerate_card_background(ctx, chat_id, uid, text, title)
+                return await self.regenerate_card_background(ctx, chat_id, uid, text, title, scale)
         if kind == "tr":
             tid = parts[1]
             try:
@@ -917,11 +920,11 @@ class CardBot(PostsMixin):
                 return await q.answer("Шаблон не знайдено", show_alert=True)
             self.set_st(uid, template=tid)
             await q.answer(self.t_name(tid))
-            return await self.send_card(ctx, chat_id, uid, text, title)
+            return await self.send_card(ctx, chat_id, uid, text, title, scale=scale)
         if kind == "sr":
             self.set_st(uid, size=parts[1])
             await q.answer(parts[1].replace("x", "×"))
-            return await self.send_card(ctx, chat_id, uid, text, title)
+            return await self.send_card(ctx, chat_id, uid, text, title, scale=scale)
 
     async def send_examples(self, ctx, chat_id: int, uid: int, page: int):
         ts = self.store.all()[page * PAGE:(page + 1) * PAGE]

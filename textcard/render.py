@@ -539,7 +539,8 @@ def _prepare(text: str, st: dict) -> tuple[list[Paragraph], set[str]]:
 
 def render_card(template: dict, background: Path, text: str, title: str | None = None,
                 footer: str | None = None, size: str | None = None,
-                overrides: dict | None = None) -> RenderResult:
+                overrides: dict | None = None, text_scale: float = 1.0) -> RenderResult:
+    """text_scale — у скільки разів збільшити основний текст проти автопідбору (заголовок не змінюється)."""
     overrides = overrides or {}
     W, H = parse_size(size, template.get("default_size", "landscape"))
     base = math.sqrt(W * H)  # масштаб кегля: середнє геометричне сторін
@@ -593,7 +594,7 @@ def render_card(template: dict, background: Path, text: str, title: str | None =
     ratio = tmax / bmax if bmax else 1
     gap_k = float((template.get("title") or {}).get("gap", 0.45))
 
-    def layout(bsize: int):
+    def layout(bsize: int, title_size: int | None = None):
         body_lines = wrap_paragraphs(body_pars, get_font(body_st["font"], bsize), box_w / float(body_st["condense"]))
         if body_lines is None:
             return None
@@ -601,7 +602,7 @@ def render_card(template: dict, background: Path, text: str, title: str | None =
         tblock = None
         total = body.text_height()
         if title_pars:
-            ts = max(tmin, min(tmax, round(bsize * ratio)))
+            ts = title_size or max(tmin, min(tmax, round(bsize * ratio)))
             tl = None
             while ts >= tmin:
                 tl = wrap_paragraphs(title_pars, get_font(title_st["font"], ts), box_w / float(title_st["condense"]))
@@ -626,6 +627,31 @@ def render_card(template: dict, background: Path, text: str, title: str | None =
             hi = mid - 1
     if best is None:
         raise RenderError("Текст задовгий для цього шаблону й розміру: скоротіть його або виберіть інший формат")
+    if text_scale > 1:
+        # Більший текст: спершу за тієї самої рамки й заголовка; якщо не влазить — рамка ширшає до безпечних
+        # полів, далі потроху меншає заголовок. Якщо й цього замало — найбільший кегль, що влазить.
+        base_size, base_title = best[0], best[1][1]
+        target = round(base_size * text_scale)
+        ts0 = base_title.size if base_title else None
+        frame = (x0, y0, x1, y1)
+        wide = frame if panel_box else (min(x0, 0.035 * W), min(y0, 0.045 * H),
+                                        max(x1, 0.965 * W), max(y1, y1 + (0.955 - bx[3]) * H))
+        for area, k in ((frame, 1.0), (wide, 1.0), (wide, 0.9), (wide, 0.8), (wide, 0.7)):
+            if best[0] >= target:
+                break
+            ax0, ay0, ax1, ay1 = area
+            box_w, box_h = ax1 - ax0, ay1 - ay0
+            lo, hi, found = best[0] + 1, target, None
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                res = layout(mid, max(tmin, round(ts0 * k)) if ts0 else None)
+                if res:
+                    found, lo = (mid, res), mid + 1
+                else:
+                    hi = mid - 1
+            if found:
+                best, (x0, y0, x1, y1) = found, area
+        box_w, box_h = x1 - x0, y1 - y0
     bsize, (body, tblock, total) = best
 
     # --- малювання
@@ -660,7 +686,7 @@ def render_card(template: dict, background: Path, text: str, title: str | None =
         if panel_box:   # усередині панелі, одразу під текстом
             fy = y + footer_block.size * 0.8
         else:           # унизу рамки
-            fy = bx[3] * H - footer_block.text_height()
+            fy = max(bx[3] * H, y1 + footer_block.size * 0.8 + footer_block.text_height()) - footer_block.text_height()
         img.alpha_composite(layer, (int(round(x0 + (box_w - tw) / 2 - px)), int(round(fy - py))))
 
     return RenderResult(img.convert("RGB"), warnings, bsize)
