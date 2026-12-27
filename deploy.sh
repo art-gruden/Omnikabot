@@ -5,6 +5,7 @@
 #   ./deploy.sh --token 123:ABC     те саме без запитань
 #   ./deploy.sh update              оновити код (git pull) і перезібрати
 #   ./deploy.sh logs | status | restart | stop | start
+#   ./deploy.sh clean               звільнити місце: старі образи бота й увесь кеш збірки Docker
 #   ./deploy.sh doctor              перевірити налаштування й знайти проблему
 #   ./deploy.sh token | admins | openai | tz    змінити значення в .env
 #   ./deploy.sh gemini              задати ключ Gemini й малювати картинки через Gemini (Nano Banana 2)
@@ -21,6 +22,7 @@ ENV_FILE="$DIR/.env"
 PHOTOS_DIR="$DIR/photos"
 APP_UID=10001                  # під цим користувачем бот працює в контейнері
 SERVICE=bot
+CACHE_KEEP=72h                 # після деплою видаляємо кеш збірки, яким не користувалися довше
 BACKUP_DIR_DEFAULT="$DIR/backups"
 VOLUME_NAME=""
 
@@ -267,6 +269,57 @@ wait_started() {
     return 1
 }
 
+# ------------------------------------------------------------------ прибирання диска
+
+docker_disk() {  # docker_disk used|free -> МБ на диску, де Docker тримає образи
+    local root col=4
+    [ "$1" = "used" ] && col=3
+    root="$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || true)"
+    df -Pm "${root:-/}" 2>/dev/null | awk -v c="$col" 'NR==2 {print $c}' || true
+}
+
+# Видаляє лише образи цього бота, які вже не потрібні. Без -f: образ, який використовує хоч один
+# контейнер, Docker не віддасть. Томи (база, шаблони), .env, photos і backups не чіпаються.
+remove_old_images() {
+    local current repo ref id n=0
+    current="$(compose config --images 2>/dev/null | head -1 || true)"
+    current="${current#docker.io/}"
+    # 1) образи попередніх збірок: лишилися без назви, коли нова збірка забрала тег
+    while read -r id; do
+        [ -n "$id" ] || continue
+        docker image inspect -f '{{json .Config.Cmd}}' "$id" 2>/dev/null | grep -q '"bot\.main"' || continue
+        if docker image rm "$id" >/dev/null 2>&1; then n=$((n + 1)); fi
+    done < <(docker images --filter dangling=true --quiet --no-trunc 2>/dev/null | sort -u)
+    # 2) старі версії того самого образу (інші теги)
+    if [ -n "$current" ]; then
+        repo="${current%:*}"
+        while read -r ref; do
+            ref="${ref#docker.io/}"
+            case "$ref" in ""|"$current"|*"<none>"*) continue ;; esac
+            if docker image rm "$ref" >/dev/null 2>&1; then n=$((n + 1)); fi
+        done < <(docker images "$repo" --format '{{.Repository}}:{{.Tag}}' 2>/dev/null)
+    fi
+    echo "$n"
+}
+
+cleanup() {  # cleanup — після деплою; cleanup all — ще й увесь кеш збірки та пакети apt
+    local before after freed n
+    log "Прибираю старі образи й кеш збірки…"
+    before="$(docker_disk used)"
+    n="$(remove_old_images)"
+    if [ "${1:-}" = "all" ]; then
+        docker builder prune --all --force >/dev/null 2>&1 || warn "Кеш збірки не очистився."
+        if command -v apt-get >/dev/null 2>&1; then need_sudo; $SUDO apt-get clean || true; fi
+    else
+        # свіжий кеш лишаємо: з ним наступне оновлення збирається за секунди
+        docker builder prune --force --filter "until=$CACHE_KEEP" >/dev/null 2>&1 || warn "Кеш збірки не очистився."
+    fi
+    after="$(docker_disk used)"
+    freed=$(( ${before:-0} - ${after:-0} ))
+    [ "$freed" -gt 0 ] || freed=0
+    ok "Прибрано: старих образів — $n, звільнено $freed МБ, вільно на диску $(docker_disk free) МБ."
+}
+
 cmd_install() {
     check_os
     install_docker
@@ -275,7 +328,7 @@ cmd_install() {
     ensure_env
     ensure_photos
     start_stack
-    wait_started || true
+    finish_deploy
     echo
     ok "Готово. Відкрийте бота в Telegram і напишіть /start."
     echo "   Налаштування:        /menu          Рубрики постів:  /post"
@@ -287,6 +340,11 @@ cmd_install() {
     return 0
 }
 
+finish_deploy() {  # прибираємо, лише коли нова версія справді запустилася
+    if wait_started; then cleanup || warn "Прибирання не завершилося — на роботу бота це не впливає."
+    else warn "Старі образи не видаляю, доки бот не запуститься. Потім: ./deploy.sh clean"; fi
+}
+
 cmd_update() {
     fix_docker_access
     if [ -d .git ]; then
@@ -295,7 +353,7 @@ cmd_update() {
     fi
     ensure_photos
     compose up -d --build
-    wait_started || true
+    finish_deploy
     ok "Оновлено. Налаштування, зразки й шаблони збережено."
 }
 
@@ -311,7 +369,9 @@ cmd_backup() {
         tar czf "/out/$(basename "$file")" -C /data . || die "Не вдалося створити копію."
     [ -d "$PHOTOS_DIR" ] && tar czf "$dest/photos-$stamp.tar.gz" -C "$DIR" photos 2>/dev/null || true
     ok "Копія: $file"
-    ls -1t "$dest"/omnikabot-*.tar.gz 2>/dev/null | tail -n +11 | xargs -r rm -f   # лишаємо 10 останніх
+    # лишаємо 10 останніх копій кожного виду
+    ls -1t "$dest"/omnikabot-*.tar.gz 2>/dev/null | tail -n +11 | xargs -r -d '\n' rm -f || true
+    ls -1t "$dest"/photos-*.tar.gz 2>/dev/null | tail -n +11 | xargs -r -d '\n' rm -f || true
 }
 
 cmd_restore() {
@@ -432,6 +492,7 @@ case "${CMD:-install}" in
     restart)     fix_docker_access; compose restart; wait_started || true ;;
     status)      fix_docker_access; compose ps; echo; docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' 2>/dev/null | head -5 ;;
     logs)        fix_docker_access; compose logs -f --tail 100 "$SERVICE" ;;
+    clean)       fix_docker_access; cleanup all ;;
     doctor)      cmd_doctor ;;
     token)       t="${ARG_TOKEN:-$(ask_secret 'Новий BOT_TOKEN')}"; valid_token "$t" || die "Токен має вигляд 123456789:AAE…"
                  env_set BOT_TOKEN "$t"; fix_docker_access; compose up -d; wait_started || true ;;
