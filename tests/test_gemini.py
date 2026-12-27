@@ -152,8 +152,12 @@ def unit():
                 ok_all = False
                 print("       не пройшов:", p["id"])
     check(ok_all, "усі 27 промтів: загальний блок, правило категорії, сезон, без кирилиці й дати цифрами")
-    check(seen_rules == set(GP.CATEGORY_RULES) - {"special"} and "special" in GP.CATEGORY_RULES,
+    check(seen_rules == set(GP.CATEGORY_RULES) - {"special", "winter"} and "special" in GP.CATEGORY_RULES,
           "правила є для всіх категорій, зокрема special")
+    winter = [GP.adapt(IP.build("morning", dt.date(2027, 2, 5), lib={p["id"]: p}).prompt, category="winter",
+                       date=dt.date(2027, 2, 5)) for p in lib.values() if p["category_id"] == "winter"]
+    check(len(winter) == 12 and all(GP.CATEGORY_RULES["winter"] in w and GP.OVERRIDE_NOTE in w and "early-February" in w
+                                    and "2027" not in w and "{{" not in w for w in winter), "12 зимових промтів готові для Gemini")
     for needle in ("Do not render any text, letters, words, numbers, dates, watermarks, or logos",
                    "Leave the upper 20–25% of the image visually calm", "Preferred aspect ratio: 16:9",
                    "fresh, visually distinct composition", "Follow the season appropriate to the date"):
