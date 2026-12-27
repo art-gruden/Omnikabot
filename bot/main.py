@@ -109,7 +109,7 @@ class CardBot(PostsMixin):
     def __init__(self, data_dir: Path = DATA_DIR):
         self.data_dir = data_dir
         self.db = DB(data_dir / "bot.sqlite3")
-        self.store = TemplateStore(data_dir)
+        self.store = TemplateStore(data_dir, C.PHOTOS_DIR)
         self.tmp = data_dir / "tmp"
         self.tmp.mkdir(parents=True, exist_ok=True)
         self.sem = asyncio.Semaphore(RENDER_CONCURRENCY)
@@ -336,7 +336,7 @@ class CardBot(PostsMixin):
             cur = s["template"]
             btns = []
             for t in ts[page * PAGE:(page + 1) * PAGE]:
-                label = ("✅ " if t.id == cur else "") + t.config.get("name", t.id) + (" 📷" if t.custom else "")
+                label = ("✅ " if t.id == cur else "") + t.config.get("name", t.id) + (" 📷" if t.custom or t.photo else "")
                 btns.append((label, f"tr:{t.id}:{mid}" if name == "pick" else f"t:{t.id}"))
             rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
             nav = []

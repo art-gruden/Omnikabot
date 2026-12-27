@@ -473,8 +473,9 @@ class Block:
 @lru_cache(maxsize=16)
 def _load_bg(path: str, mtime: float) -> Image.Image:
     im = Image.open(path)
-    im = ImageOps.exif_transpose(im)
-    return im.convert("RGB")
+    im = ImageOps.exif_transpose(im).convert("RGB")
+    im.thumbnail((2560, 2560), Image.LANCZOS)      # 4K-фото в кеші займали б забагато пам'яті
+    return im
 
 
 def load_background(path: Path) -> Image.Image:

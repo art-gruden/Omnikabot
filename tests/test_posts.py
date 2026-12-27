@@ -440,6 +440,20 @@ async def scenario(cb):
     check(not [x for x in oai.since(n0) if x["what"] == "chat"], "зміна фону не звертається до моделі")
     check("Інший текст" in str(buttons(card2)), "для ДР лишилася кнопка іншого тексту привітання")
 
+    print("12a. Картинка з папки фото як фон листівки")
+    Image.new("RGB", (1600, 900), (225, 230, 245)).save(PHOTOS / "winter-test.jpg")
+    m = fake.mark()
+    fake.send_text(A, "/morning Сьогодні я обираю світло й дякую за новий день")
+    card3 = (await wait(m, is_("sendPhoto", A), timeout=30))["result"]
+    m = fake.mark()
+    fake.press(A, card3, btn(card3, "Інший варіант"))
+    c = await wait(m, is_("sendPhoto", A), timeout=30, label="фон із папки фото")
+    check("Winter test" in (c["params"].get("caption") or ""), "«Інший варіант» взяв картинку з папки фото")
+    (PHOTOS / "winter-test.jpg").unlink()
+    m = fake.mark()
+    fake.press(A, card3, btn(card3, "Інший варіант"))
+    await wait(m, is_("sendPhoto", A), timeout=30, label="фон зник, а бот працює")
+
     print("12b. Скорочення задовгого тексту листівки")
     oai.text_reply = ("Наталю, вітаю Вас із днем народження! Нехай гори дарують натхнення, йога — рівновагу, "
                       "а квіти цвітуть у серці цілий рік. Світла Вам, радості, тепла й міцного здоров'я "

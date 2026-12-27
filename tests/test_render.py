@@ -107,6 +107,32 @@ class Rendering(unittest.TestCase):
             self.assertGreater(b.body_size, a.body_size, t.id)
             self.assertLessEqual(b.body_size, round(a.body_size * 1.25), t.id)
 
+    def test_photo_backgrounds(self):
+        d = Path(tempfile.mkdtemp(prefix="photos-"))
+        for name, color in (("light.jpg", (230, 235, 245)), ("dark_sky.png", (15, 20, 50)), ("1611.jpg", (9, 9, 9)),
+                            ("2026-11-16.jpg", (9, 9, 9)), ("Зима.jpg", (230, 235, 245))):
+            Image.new("RGB", (1200, 800), color).save(d / name)
+        Image.new("RGB", (100, 100)).save(d / "tiny.jpg")
+        (d / "broken.jpg").write_bytes(b"not an image")
+        (d / "light.json").write_text('{"name": "Світло", "body": {"color": "#112233"}}', "utf-8")
+        (d / "dark_sky.json").write_text("{зламаний", "utf-8")
+        store = TemplateStore(Path(TMP), d)
+        ph = {t.config["name"]: t for t in store.photos()}
+        self.assertEqual(set(ph), {"Світло", "Dark sky", "Зима"})   # фото дня, замале й зіпсоване пропущено
+        self.assertEqual(ph["Світло"].config["body"]["color"], "#112233")
+        self.assertEqual(ph["Світло"].config["body"]["font"], "PTSerif-Bold")
+        self.assertEqual(ph["Dark sky"].config["body"]["color"], "#ffffff")
+        self.assertEqual(len(store.all()), len(TemplateStore(Path(TMP)).all()) + 3)
+        for t in ph.values():
+            self.assertLessEqual(len(f"pm:settpl:birthday:{t.id}"), 64)
+            self.assertGreater(store.get(t.id).mtime, 0)
+            self.assertEqual(R.render_card(t.config, t.background, TEXT, "ТЕСТ", text_scale=1.25).image.size, (1280, 720))
+            with self.assertRaises(PermissionError):
+                store.delete(t.id)                                  # файли в папці фото бот не видаляє
+        (d / "light.jpg").unlink()
+        with self.assertRaises(KeyError):
+            store.get("p-light")
+
     def test_errors(self):
         t = TemplateStore(Path(TMP)).get("paper")
         with self.assertRaises(R.RenderError):

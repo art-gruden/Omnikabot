@@ -1,8 +1,11 @@
-"""Шаблони: вбудовані (templates/ у коді, лише читання) + власні (DATA_DIR/templates, з вебсторінки/API)."""
+"""Шаблони: вбудовані (templates/ у коді, лише читання), фони з папки фото (PHOTOS_DIR, лише читання)
+та власні (DATA_DIR/templates, додані через бота)."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import logging
 import os
 import re
 import secrets
@@ -11,7 +14,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, ImageStat
 
 from .render import RenderError, get_font, parse_color, SIZES
 
@@ -24,6 +27,27 @@ STYLE_KEYS = {
 }
 MAX_BG_SIDE = 2560
 
+# Фони з папки фото. Файли з датою в назві (1611.jpg, 16-11.jpg, 2026-11-16.jpg) — це «фото дня», їх пропускаємо.
+PHOTO_EXT = (".jpg", ".jpeg", ".png", ".webp")
+DATED_RE = re.compile(r"\d{4}|\d{2}[-._]\d{2}|\d{4}-\d{2}-\d{2}")
+PHOTO_ORDER = 1.5            # одразу після типового шаблону — «Інший варіант» показує їх першими
+# стиль тексту, якщо поруч немає <назва>.json: темний текст для світлого фото, світлий — для темного
+STYLE_ON_LIGHT = {
+    "title": {"font": "PTSansNarrow-Bold", "color": ["#2f5f95", "#1b3560"], "glow_color": "#ffffff",
+              "glow_radius": 0.25, "glow_strength": 2.0, "max_size": 0.111, "gap": 0.35},
+    "body": {"font": "PTSerif-Bold", "color": "#1f3a63", "accent_color": "#a3124f", "glow_color": "#ffffff",
+             "glow_radius": 0.3, "glow_strength": 2.0, "condense": 0.9, "max_size": 0.072, "line_spacing": 1.1},
+    "footer": {"font": "PTSansNarrow-Bold", "color": "#1f3a63", "glow_color": "#ffffff", "glow_radius": 0.3},
+}
+STYLE_ON_DARK = {
+    "title": {"font": "PTSansNarrow-Bold", "color": "#ffffff", "glow_color": "#10183a",
+              "glow_radius": 0.3, "glow_strength": 1.4, "max_size": 0.111, "gap": 0.35},
+    "body": {"font": "PTSerif-Bold", "color": "#ffffff", "accent_color": "#ffd77a", "glow_color": "#10183a",
+             "glow_radius": 0.3, "glow_strength": 1.4, "condense": 0.9, "max_size": 0.072, "line_spacing": 1.1},
+    "footer": {"font": "PTSansNarrow-Bold", "color": "#ffffff", "glow_color": "#10183a", "glow_radius": 0.3},
+}
+log = logging.getLogger("textcard.store")
+
 
 @dataclass
 class Template:
@@ -31,6 +55,7 @@ class Template:
     dir: Path
     config: dict
     custom: bool
+    photo: bool = False          # фон із папки фото
 
     @property
     def background(self) -> Path:
@@ -38,7 +63,8 @@ class Template:
 
     @property
     def mtime(self) -> float:
-        return max(self.background.stat().st_mtime, (self.dir / "template.json").stat().st_mtime)
+        cfg = self.background.with_suffix(".json") if self.photo else self.dir / "template.json"
+        return max(self.background.stat().st_mtime, cfg.stat().st_mtime if cfg.is_file() else 0)
 
     def public(self) -> dict:
         return {"id": self.id, "name": self.config.get("name", self.id), "custom": self.custom,
@@ -120,8 +146,15 @@ def validate_config(cfg: dict) -> dict:
     return out
 
 
+def photo_id(stem: str) -> str:
+    s = "p-" + stem.lower()
+    return s if len(s) <= 40 and ID_RE.fullmatch(s) else "p-" + hashlib.sha1(stem.encode("utf-8")).hexdigest()[:10]
+
+
 class TemplateStore:
-    def __init__(self, data_dir: Path):
+    def __init__(self, data_dir: Path, photos_dir: Path | None = None):
+        self.photos_dir = photos_dir
+        self._photo_cache: dict[tuple, dict | None] = {}
         self.custom_dir = data_dir / "templates"
         self.custom_dir.mkdir(parents=True, exist_ok=True)
         self.lock = threading.Lock()
@@ -134,8 +167,64 @@ class TemplateStore:
         except (OSError, ValueError):
             return None
 
+    def _photo_config(self, p: Path) -> dict | None:
+        """Назва й стиль для фото: з <назва>.json поруч, решта — автоматично за яскравістю центру."""
+        side = p.with_suffix(".json")
+        st = p.stat()
+        key = (p.name, st.st_mtime, st.st_size, side.stat().st_mtime if side.is_file() else 0)
+        if key in self._photo_cache:
+            return self._photo_cache[key]
+        cfg = None
+        try:
+            with Image.open(p) as im:
+                if min(im.size) < 400:
+                    raise RenderError("замале, потрібно щонайменше 400×400 px")
+                im.draft("RGB", (400, 400))
+                im = im.convert("RGB")
+                im.thumbnail((200, 200))
+            w, h = im.size
+            mid = im.convert("L").crop((w // 8, h // 8, w - w // 8, h - h // 8))
+            style = STYLE_ON_LIGHT if ImageStat.Stat(mid).mean[0] >= 140 else STYLE_ON_DARK
+            name = p.stem.replace("-", " ").replace("_", " ").strip()
+            cfg = {"name": name[:1].upper() + name[1:], "order": PHOTO_ORDER, **style}
+            if side.is_file():
+                try:
+                    own = json.loads(side.read_text("utf-8"))
+                    merged = {**cfg, **own}
+                    for part in ("title", "body", "footer"):
+                        merged[part] = {**cfg[part], **(own.get(part) or {})}
+                    cfg = validate_config(merged)
+                except (OSError, ValueError, TypeError, AttributeError, RenderError) as e:
+                    log.warning("%s: стиль не застосовано: %s", side.name, e)
+            cfg["background"] = p.name
+        except (OSError, ValueError, RenderError, Image.DecompressionBombError) as e:
+            log.warning("фон %s пропущено: %s", p.name, e)
+        self._photo_cache[key] = cfg
+        return cfg
+
+    def photos(self) -> list[Template]:
+        """Фони з папки фото; перечитується щоразу, тож нові файли з'являються без перезапуску."""
+        if not self.photos_dir:
+            return []
+        out: dict[str, Template] = {}
+        try:
+            files = sorted(self.photos_dir.iterdir())
+        except OSError:
+            return []
+        for p in files:
+            if p.suffix.lower() not in PHOTO_EXT or p.name.startswith(".") or DATED_RE.fullmatch(p.stem):
+                continue
+            tid = photo_id(p.stem)
+            try:
+                cfg = self._photo_config(p) if tid not in out and p.is_file() else None
+            except OSError:
+                continue
+            if cfg:
+                out[tid] = Template(tid, self.photos_dir, cfg, custom=False, photo=True)
+        return list(out.values())
+
     def all(self) -> list[Template]:
-        out = []
+        out = self.photos()
         for base, custom in ((BUILTIN_DIR, False), (self.custom_dir, True)):
             if base.is_dir():
                 for d in sorted(base.iterdir()):
@@ -149,6 +238,10 @@ class TemplateStore:
     def get(self, tid: str) -> Template:
         if not tid or not ID_RE.fullmatch(tid):
             raise KeyError(tid)
+        if tid.startswith("p-"):
+            for t in self.photos():
+                if t.id == tid:
+                    return t
         for base, custom in ((BUILTIN_DIR, False), (self.custom_dir, True)):
             d = base / tid
             if d.is_dir():
