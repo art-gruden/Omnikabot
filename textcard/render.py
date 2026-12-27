@@ -470,7 +470,7 @@ class Block:
 
 # ---------------------------------------------------------------- фон
 
-@lru_cache(maxsize=16)
+@lru_cache(maxsize=8)      # один фон — до 20 МБ у пам'яті
 def _load_bg(path: str, mtime: float) -> Image.Image:
     im = Image.open(path)
     im = ImageOps.exif_transpose(im).convert("RGB")

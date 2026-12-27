@@ -35,7 +35,7 @@ class Library(unittest.TestCase):
         main = json.loads((IP.PROMPTS_DIR / IP.PROMPT_FILES[0]).read_text(encoding="utf-8"))
         self.assertEqual(len(main["prompts"]), 24)
         self.assertEqual(len({p["category_id"] for p in main["prompts"]}), 8)
-        self.assertEqual(len(LIB), 27)
+        self.assertEqual(len(LIB), 39)
         self.assertEqual(set(IP.VISUAL_TAGS), set(LIB))
 
     def test_every_kind_has_prompts(self):
@@ -52,6 +52,27 @@ class Library(unittest.TestCase):
                     ip = IP.build(kind, dt.date(2026, month, 28), lib={p["id"]: p}, allow_explicit=True)
                     self.assertNotRegex(ip.prompt, r"\{\{|\}\}")
                     self.assertTrue(any(v in ip.prompt for v in IP.SEASONS[month][:4]), (p["id"], month))
+
+    def test_winter_for_morning(self):
+        winter = [p for p in LIB.values() if p["category_id"] == "winter"]
+        self.assertEqual(len(winter), 12)
+        for p in winter:
+            self.assertTrue((ROOT / "photos" / p["image"]).is_file(), p["image"])
+        ids = lambda m: {p["id"] for p in IP.candidates(LIB, "morning", m)}      # noqa: E731
+        self.assertEqual(ids(2), {p["id"] for p in winter})
+        self.assertEqual(ids(1), {p["id"] for p in winter if "months" not in p})   # проліски — лише в лютому
+        self.assertEqual(len(ids(1)), 10)
+        self.assertEqual(ids(3), {"affirmation_1", "affirmation_2", "affirmation_3"})
+        for m in (1, 2):
+            seen, last = set(), {}
+            for i in range(len(ids(m))):
+                ip = IP.build("morning", dt.date(2027, m, 1) + dt.timedelta(days=i), lib=LIB, last_used=last)
+                last[ip.prompt_id] = float(i)
+                seen.add(ip.prompt_id)
+                self.assertNotRegex(ip.prompt, r"\{\{|\}\}")
+                self.assertIn(IP.SEASONS[m][0], ip.prompt)
+            self.assertEqual(seen, ids(m))                                        # коло без повторів
+        self.assertNotIn("winter", IP.build("omnika", dt.date(2027, 1, 5), lib=LIB).category_id)
 
     def test_missing_library_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -457,7 +457,7 @@ class CardBot(PostsMixin):
 
         if name == "newbase":
             ts = self.store.all()
-            btns = [(t.config.get("name", t.id), f"n:base:{t.id}") for t in ts[:30]]
+            btns = [(t.config.get("name", t.id), f"n:base:{t.id}") for t in ts[:60]]
             rows = [btns[i:i + 2] for i in range(0, len(btns), 2)] + [[("✖️ Скасувати", "n:cancel")]]
             return ("🎨 <b>Стиль тексту</b> — як у якому шаблоні?\n"
                     "Для темного фото беріть шаблон зі світлим текстом (Нічне небо, Захід сонця, Морські промені), "

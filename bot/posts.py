@@ -476,7 +476,7 @@ class PostsMixin:
             ts = self.store.all()
             cur = self.post_cfg(arg)["template"]
             btns = [((("✅ " if t.id == cur else "") + t.config.get("name", t.id)), f"pm:settpl:{arg}:{t.id}")
-                    for t in ts[:24]]
+                    for t in ts[:60]]
             rows = [btns[i:i + 2] for i in range(0, len(btns), 2)]
             rows.append([("⬅️ Назад", f"pm:cfg:{arg}")])
             return f"🖼 <b>Шаблон для рубрики «{esc(C.KINDS[arg].name)}»</b>", kb(rows)

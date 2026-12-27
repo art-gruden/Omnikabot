@@ -1,0 +1,22 @@
+{
+  "name": "Синє небо, золоті колоски",
+  "title": {
+    "color": [
+      "#fff3b0",
+      "#ffd23c"
+    ],
+    "glow_color": "#0d2f6e",
+    "glow_strength": 1.9
+  },
+  "body": {
+    "color": "#ffffff",
+    "accent_color": "#ffe27a",
+    "glow_color": "#0d2f6e",
+    "glow_strength": 1.9
+  },
+  "footer": {
+    "color": "#ffffff",
+    "glow_color": "#0d2f6e",
+    "glow_strength": 1.9
+  }
+}

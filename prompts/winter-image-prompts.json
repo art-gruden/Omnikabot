@@ -1,0 +1,142 @@
+{
+  "version": "1.0",
+  "language": "uk",
+  "count": 12,
+  "types": 1,
+  "note": "Зимові фони для ранкових завантажень (січень–лютий). months — у які місяці видавати промт (немає — усі місяці категорії); image — готовий фон за цим промтом у папці photos.",
+  "placeholders": [
+    "DATE_ISO",
+    "SEASON",
+    "SEASON_PALETTE",
+    "DAY_THEME",
+    "RECENT_VISUALS"
+  ],
+  "prompts": [
+    {
+      "id": "winter_1",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 1,
+      "name": "Карпатський світанок",
+      "image": "winter-carpathian-dawn.jpg",
+      "prompt": "Create a cinematic winter sunrise in the Ukrainian Carpathians: a snow-covered ridge glowing rose and gold, a misty belt of distant forest, a wide untouched snowfield, and tall snow-laden spruces framing the left and right edges. Lavender-blue upper sky with thin pink clouds, the sun just touching the ridge line, long soft light over the snow. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_2",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 2,
+      "name": "Калина в інеї",
+      "image": "winter-kalyna-frost.jpg",
+      "prompt": "Create a delicate close-up of kalyna, the Ukrainian guelder rose: heavy clusters of glossy scarlet berries under small caps of fresh snow on frosted branches reaching in from all four corners. Behind them a softly blurred pale-blue and warm-cream winter morning, gentle bokeh, a few drifting snowflakes, crisp macro detail on the berries only. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_3",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 3,
+      "name": "Підсніжники крізь сніг",
+      "months": [
+        2
+      ],
+      "image": "winter-snowdrops.jpg",
+      "prompt": "Create a tender late-February scene: white snowdrops with fresh green leaves break through melting snow in small clumps at the lower left and lower right, thawed earth showing around their stems. A pale misty grove dissolves in the distance, early golden light comes from the upper left, soft bokeh, a feeling of first awakening and hope. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_4",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 4,
+      "name": "Спіралі ДНК на світанку",
+      "image": "winter-dna-dawn.jpg",
+      "prompt": "Create a luminous symbolic winter dawn: two tall, slender DNA double helices made of fine golden and ice-blue light particles rise from the snow near the left and right edges like living columns of light. Between them a calm snowfield, a low misty forest and the rising sun on the horizon under a violet-to-peach sky. Elegant, scientific yet spiritual, precise helix geometry with evenly spaced base pairs, soft glow. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_5",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 5,
+      "name": "Українська хата взимку",
+      "image": "winter-ukrainian-house.jpg",
+      "prompt": "Create a peaceful winter morning in a Ukrainian village: a small whitewashed cottage with a snow-covered thatched roof, blue window frames and warm glowing windows stands at the lower right, thin smoke rising from the chimney, a woven wattle fence and a bare snow-dusted tree beside it. Wide snowy field, a few spruces at the lower left, a golden-pink sunrise sky with large open space. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_6",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 6,
+      "name": "ДНК зі сніжинок",
+      "image": "winter-dna-snowflakes.jpg",
+      "prompt": "Create a magical deep-blue winter background: DNA double helices formed of glowing ice strands with tiny six-pointed snowflakes at every joint descend along the left and right edges, fainter blurred helices behind them for depth. A subtle turquoise and violet aurora, fine drifting snow, precise helix geometry, crystalline light, smooth dark-blue centre for light-coloured text. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_7",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 7,
+      "name": "Морозна вишивка",
+      "image": "winter-embroidery-frost.jpg",
+      "prompt": "Create an elegant blank card on natural white linen: two horizontal bands of traditional Ukrainian cross-stitch, geometric rhombuses and eight-petalled stars in red, deep blue and small golden accents, run along the very top and the very bottom. Delicate frost ferns and sparkling ice crystals grow over the fabric corners; the wide linen centre stays empty and evenly lit with warm morning light. Clean geometric embroidery only, no letters in the ornament. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_8",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 8,
+      "name": "Синє небо, золоті колоски",
+      "image": "winter-wheat-blue-yellow.jpg",
+      "prompt": "Create a bright, frosty morning built on the colours of Ukraine: a deep clear blue sky fills the upper half, and a field of golden wheat ears covered with hoarfrost and light snow fills the lower half, with taller ears framing the left and right edges. The sun rises exactly where blue meets gold, snowflakes sparkle in the air, and the mood is one of strength, dignity and light. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_9",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 9,
+      "name": "Промені в зимовому лісі",
+      "image": "winter-forest-sunrays.jpg",
+      "prompt": "Create a serene winter forest at sunrise: tall slender trunks with snow on their branches stand like a natural colonnade on both sides, and golden sun rays pass through pale mist into an open glade. Long lilac shadows and a strip of warm light lie on the untouched snow, small snowy spruces in the lower corners, layered depth, a quiet cathedral-like stillness without any buildings. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_10",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 10,
+      "name": "Проліски біля струмка",
+      "months": [
+        2
+      ],
+      "image": "winter-scilla-stream.jpg",
+      "prompt": "Create a luminous scene of the February thaw in Ukraine: a clear blue stream winds through melting snow toward a misty grove, while clusters of bright blue scilla flowers (prolisky) with fresh green leaves open on thawed patches at the lower left and lower right. Gentle sun in a pale blue sky, soft cream haze over the horizon, crisp petals in the foreground, a fresh and hopeful mood. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_11",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 11,
+      "name": "Замерзлий Дніпро",
+      "image": "winter-frozen-dnipro.jpg",
+      "prompt": "Create a wide, quiet panorama of the frozen Dnipro river at dawn: smooth ice partly covered with soft snow reflects a rose, lilac and gold sky, low hills with a distant tree line lie on the far bank, and frosted dry reeds frame the left and right edges in the foreground. Barely visible cracks in the ice, thin mist over the horizon, great stillness and space. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    },
+    {
+      "id": "winter_12",
+      "category_id": "winter",
+      "category": "Зимове завантаження",
+      "bot_command": "/load",
+      "variant": 12,
+      "name": "Спіраль життя: ДНК і калина",
+      "image": "winter-dna-kalyna.jpg",
+      "prompt": "Create a refined symbolic card background about life and roots: two vertical DNA double helices whose strands are made of small scarlet kalyna (viburnum) berries dusted with snow, with thin blue and golden-yellow base pairs, stand near the left and right edges. Flowing satin ribbons in blue and yellow curve along the top and bottom, snow-capped berry clusters rest in the corners, and the centre is a soft white-and-cream winter glow. Background for a short Ukrainian morning affirmation on {{DATE_ISO}}; its mood is {{DAY_THEME}}. Season: {{SEASON}}, with gentle accents of {{SEASON_PALETTE}}. Produce a single 16:9 landscape image, intended for 1280×720. Keep the central 60% calm, smooth and low in contrast for the affirmation text added later in code, NOT by the image model; place the main details along the sides and the lower edge. No text, numbers, letters, captions, watermark, logos, people, or recognizable faces. No deformed anatomy, garish neon, busy edge clutter, or visual noise. Avoid these recent visual combinations: {{RECENT_VISUALS}}."
+    }
+  ]
+}

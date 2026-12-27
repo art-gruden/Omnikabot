@@ -18,7 +18,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 PROMPTS_DIR = Path(os.environ.get("IMAGE_PROMPTS_DIR", Path(__file__).resolve().parent.parent / "prompts"))
-PROMPT_FILES = ("morning-image-prompts-24.json", "birthday-image-prompts.json")
+PROMPT_FILES = ("morning-image-prompts-24.json", "birthday-image-prompts.json", "winter-image-prompts.json")
 CHATGPT_URL = os.environ.get("CHATGPT_URL", "https://chatgpt.com/")
 # Telegram не публікує ліміт довжини URL у кнопці. Спершу пробуємо повне посилання; якщо Telegram
 # його відхиляє, бот повторює із SAFE_BUTTON_URL (з посилання зникають необов'язкові речення).
@@ -33,6 +33,10 @@ KIND_CATEGORIES: dict[str, tuple[str, ...]] = {
     "morning": ("affirmation",),                                # «Енергозавантаження»: порожній фон картки
     "omnika": ("calendar", "daily_energy", "nature", "cozy"),   # ранковий пост каналу
     "unity": ("heart", "intention"),                            # налаштування на день для групи
+}
+# рубрика -> {місяць: категорії}, які на цей місяць замінюють KIND_CATEGORIES
+SEASONAL_CATEGORIES: dict[str, dict[int, tuple[str, ...]]] = {
+    "morning": {1: ("winter",), 2: ("winter",)},                # січень–лютий: зимові фони
 }
 EXPLICIT_ONLY = {"birthday_3"}   # ювілейний фон: лише коли в тексті є «ювілей» або натиснуто «Інший промт»
 
@@ -126,6 +130,7 @@ DEFAULT_THEME = {
     "affirmation": "trust, inner light and calm confidence",
     "special": "meaning and renewal",
     "birthday": "joy, warmth and celebration",
+    "winter": "trust, inner light and quiet winter strength",
 }
 # короткий опис сюжету кожного промту — для {{RECENT_VISUALS}}
 VISUAL_TAGS = {
@@ -143,6 +148,18 @@ VISUAL_TAGS = {
     "special_2": "light and shadow landscape", "special_3": "festive tabletop arrangement",
     "birthday_1": "peony bouquet with a candle", "birthday_2": "cake by a window",
     "birthday_3": "golden ribbons and confetti",
+    "winter_1": "Carpathian ridge at sunrise with snowy spruces",
+    "winter_2": "snow-capped viburnum berries on frosted branches",
+    "winter_3": "white snowdrops breaking through melting snow",
+    "winter_4": "glowing DNA helices over a snowy forest dawn",
+    "winter_5": "whitewashed Ukrainian cottage in snow at sunrise",
+    "winter_6": "icy DNA helix built of snowflakes on a night-blue sky",
+    "winter_7": "cross-stitch ornament on frosted linen",
+    "winter_8": "frosted golden wheat under a deep blue sky",
+    "winter_9": "sun rays through a tall snowy forest",
+    "winter_10": "blue scilla flowers beside a thawing stream",
+    "winter_11": "frozen Dnipro river reflecting a pink dawn",
+    "winter_12": "DNA helix of viburnum berries with a blue-and-yellow ribbon",
 }
 # речення, які прибираються ЛИШЕ з посилання, якщо воно задовге (у тексті для копіювання лишаються)
 _OPTIONAL_FOR_URL = (
@@ -263,7 +280,12 @@ def button_url(prompt: str, max_len: int | None = None) -> tuple[str | None, boo
     return None, True
 
 
-def candidates(lib: dict[str, dict], kind_id: str) -> list[dict]:
+def candidates(lib: dict[str, dict], kind_id: str, month: int | None = None) -> list[dict]:
+    """Промти рубрики; якщо задано місяць — спершу сезонні категорії, а без них звичайні."""
+    seasonal = SEASONAL_CATEGORIES.get(kind_id, {}).get(month or 0, ())
+    found = [p for p in lib.values() if p["category_id"] in seasonal and month in p.get("months", (month,))]
+    if found:
+        return sorted(found, key=lambda p: (seasonal.index(p["category_id"]), p["variant"]))
     cats = KIND_CATEGORIES.get(kind_id)
     if not cats:
         raise PromptError(f"Для рубрики «{kind_id}» не задано категорій промтів")
@@ -292,10 +314,10 @@ def build(kind_id: str, post_date: dt.date, *, theme: str = "", symbol: str = ""
     """Підбирає промт під рубрику й дату та заповнює всі поля.
 
     last_used: {prompt_id: час останньої видачі}; recent: останні видані (prompt_id, anchor), новіші першими.
-    variant: 1–3, якщо варіант задано явно; allow_explicit дозволяє й промти з EXPLICIT_ONLY.
+    variant: номер, якщо варіант задано явно; allow_explicit дозволяє й промти з EXPLICIT_ONLY.
     """
     lib = lib if lib is not None else load_library()
-    cands = candidates(lib, kind_id)
+    cands = candidates(lib, kind_id, post_date.month)
     if variant:
         cands = [p for p in cands if p["variant"] == variant] or cands
     elif not allow_explicit:

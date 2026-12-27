@@ -52,6 +52,9 @@ CATEGORY_RULES: dict[str, str] = {
     "affirmation": ("Affirmation background: an almost empty card background, not a scene. Keep the central 65% smooth, "
                     "uniform and low in contrast for text added later; put ornament only at the corners and edges, "
                     "with no frame lines or objects crossing the centre."),
+    "winter": ("Winter affirmation background: keep the scene and the Ukrainian or DNA symbols named in the prompt, but place "
+               "them along the sides and the lower edge. Keep the central 60% smooth and low in contrast for text added later. "
+               "Any DNA helix must be a regular double helix with evenly spaced base pairs."),
     "special": ("Special date: a tasteful, quietly celebratory scene built only around the symbol named in the prompt. "
                 "Do not invent astronomical events, moon phases, zodiac signs, religious icons or numerals."),
     "heart": ("Warm community greeting: tender and heartfelt, with flowers, soft light and paired natural elements "
@@ -61,7 +64,7 @@ CATEGORY_RULES: dict[str, str] = {
                  "at the edges. No numerals on cakes, balloons or candles."),
 }
 # у цих категоріях текст лягає в центр кадру, тому правило «спокійний центр» важливіше за «спокійний верх»
-CENTER_TEXT = {"affirmation", "birthday"}
+CENTER_TEXT = {"affirmation", "birthday", "winter"}
 OVERRIDE_NOTE = ("For this category the calm-centre rule replaces the landscape-scene and calm-upper-area rules above; "
                  "all other general requirements still apply.")
 

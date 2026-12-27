@@ -351,7 +351,7 @@ def _cli() -> None:
     ap = argparse.ArgumentParser(description="Пробна генерація одного зображення провайдером із .env")
     ap.add_argument("prompt")
     ap.add_argument("--category", default="", help="calendar, cozy, nature, daily_energy, intention, affirmation, "
-                                                   "special, heart, birthday")
+                                                   "special, heart, birthday, winter")
     ap.add_argument("--size", default="1376x768")
     ap.add_argument("--draw-text", default="", help="текст, який модель має намалювати в кадрі")
     ap.add_argument("--show-prompt", action="store_true", help="надрукувати промт після адаптера й не малювати")

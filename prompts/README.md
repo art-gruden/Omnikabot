@@ -6,17 +6,18 @@
 |---|---|
 | `morning-image-prompts-24.json` | 8 категорій по 3 варіанти: `calendar`, `cozy`, `nature`, `heart`, `daily_energy`, `intention`, `affirmation`, `special` |
 | `birthday-image-prompts.json` | 3 фони для привітань із днем народження (`birthday_3` — ювілейний) |
+| `winter-image-prompts.json` | 12 зимових фонів для ранкових завантажень, категорія `winter`; `image` — готова картинка в `photos/` |
 
 ## Яка рубрика які категорії бере
 
 | Рубрика бота | Категорії |
 |---|---|
 | 🎂 День народження (`/birthday`) | `birthday` |
-| 🌅 Ранкове завантаження (`/morning`) і «Новий фон» під звичайною листівкою | `affirmation` |
+| 🌅 Ранкове завантаження (`/morning`) і «Новий фон» під звичайною листівкою | `affirmation`, а в січні й лютому — `winter` |
 | ☀️ Ранкове привітання «Омніка» (`/omnika`) | `calendar`, `daily_energy`, `nature`, `cozy` |
 | 💗 Єдність сердець (`/unity`) | `heart`, `intention` |
 
-Відповідність задано в `KIND_CATEGORIES` у `bot/image_prompts.py`. Категорія `special` (особлива дата) поки не прив'язана до жодної рубрики: її промти потребують полів `EVENT_NAME` і `EVENT_SYMBOL`, які має вводити людина.
+Відповідність задано в `KIND_CATEGORIES` (і `SEASONAL_CATEGORIES` — заміна на певні місяці) у `bot/image_prompts.py`. Категорія `special` (особлива дата) поки не прив'язана до жодної рубрики: її промти потребують полів `EVENT_NAME` і `EVENT_SYMBOL`, які має вводити людина.
 
 ## Поля, які підставляє бот
 
@@ -30,6 +31,6 @@
 
 ## Як змінити чи додати промт
 
-Відредагуйте JSON: бот перечитує файли сам, перезапуск не потрібен (у Docker — перезберіть образ або змонтуйте папку й задайте `IMAGE_PROMPTS_DIR`). Обов'язкові ключі запису: `id`, `category_id`, `category`, `variant`, `name`, `prompt`. Для нового `id` додайте короткий опис сюжету у `VISUAL_TAGS`, інакше в `RECENT_VISUALS` піде сам `id`. Перевірка: `python3 tests/test_prompts.py`.
+Відредагуйте JSON: бот перечитує файли сам, перезапуск не потрібен (у Docker — перезберіть образ або змонтуйте папку й задайте `IMAGE_PROMPTS_DIR`). Обов'язкові ключі запису: `id`, `category_id`, `category`, `variant`, `name`, `prompt`; необов'язковий `months` обмежує місяці (проліски — лише лютий). Для нового `id` додайте короткий опис сюжету у `VISUAL_TAGS`, інакше в `RECENT_VISUALS` піде сам `id`. Перевірка: `python3 tests/test_prompts.py`.
 
 Подивитися, що вийде на дату: `python -m bot.image_prompts omnika 2026-11-17 gratitude and calm`.
