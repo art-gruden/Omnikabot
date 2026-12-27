@@ -248,13 +248,33 @@ start_stack() {
     compose up -d --build
 }
 
+container_uptime() {  # скільки секунд контейнер працює без перезапуску; порожньо — не запущений
+    local id info
+    id="$(compose ps -q "$SERVICE" 2>/dev/null | head -1 || true)"
+    [ -n "$id" ] || return 0
+    info="$(docker inspect -f '{{.State.Running}} {{.State.Restarting}} {{.State.StartedAt}}' "$id" 2>/dev/null || true)"
+    case "$info" in
+        "true false "*) echo $(( $(date +%s) - $(date -d "${info#true false }" +%s) )) ;;
+    esac
+}
+
 wait_started() {
-    local deadline=$((SECONDS + 90)) out=""
+    local deadline=$((SECONDS + 90)) up="" out="" started=""
+    # Контейнер не перестворювався (змін немає) і стабільно працює: рядка про запуск у логах може вже не бути
+    up="$(container_uptime)"
+    if [ -n "$up" ] && [ "$up" -ge 120 ]; then
+        ok "Бот уже працює ($((up / 60)) хв без перезапуску), перезапускати його не довелося."
+        return 0
+    fi
     log "Чекаю, поки бот підключиться до Telegram…"
     while [ $SECONDS -lt $deadline ]; do
-        out="$(compose logs --no-color --tail 200 "$SERVICE" 2>/dev/null || true)"
-        if grep -q "запущено" <<<"$out"; then
-            ok "$(grep -o 'бот @[^ ]* запущено' <<<"$out" | tail -1)"
+        # увесь лог від старту контейнера, а не останні рядки: з LOG_LEVEL=DEBUG їх сотні за хвилину
+        up="$(container_uptime)"
+        out="$(compose logs --no-color --since "$(( ${up:-90} + 2 ))s" "$SERVICE" 2>/dev/null \
+            | grep -oi 'бот @[^ ]* запущено\|Unauthorized\|InvalidToken\|Задайте BOT_TOKEN' || true)"
+        started="$(grep 'запущено' <<<"$out" | tail -1 || true)"
+        if [ -n "$started" ] && [ -n "$up" ]; then
+            ok "$started"
             return 0
         fi
         if grep -qi "Unauthorized\|InvalidToken" <<<"$out"; then

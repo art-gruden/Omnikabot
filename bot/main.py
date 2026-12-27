@@ -1010,9 +1010,11 @@ def build_app(token: str, data_dir: Path = DATA_DIR, base_url: str | None = None
 
 
 def main():
-    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"),
+    logging.basicConfig(level="INFO",
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # httpx пише URL з токеном
+    # LOG_LEVEL діє лише на сам бот: telegram і httpcore на DEBUG пишуть тексти повідомлень і сотні рядків за хвилину
+    log.setLevel((os.environ.get("LOG_LEVEL") or "INFO").strip().upper())
     token = os.environ.get("BOT_TOKEN", "").strip()
     if not token:
         raise SystemExit("Задайте BOT_TOKEN (токен від @BotFather)")

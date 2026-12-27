@@ -295,7 +295,7 @@ python3 -m bot.image_gen --show-prompt --category calendar "Sunrise over a lake"
 | `MAX_WORDS` / `MAX_CHARS` / `MAX_POST_CHARS` | 40 / 400 / 3000 | ліміти тексту листівки й поста |
 | `MAX_UPLOAD_MB` | 20 | ліміт фото (Bot API більше ботам не віддає) |
 | `RENDER_CONCURRENCY` | 2 | одночасних рендерів |
-| `LOG_LEVEL` | `INFO` | у лог ідуть лише ID і дії — без текстів, ключа й токена |
+| `LOG_LEVEL` | `INFO` | рівень логів самого бота (бібліотеки завжди `INFO`); у лог ідуть лише ID і дії — без текстів, ключа й токена |
 
 ## Шаблони
 
